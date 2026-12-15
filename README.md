@@ -1,18 +1,18 @@
 # Herdr Document Viewer
 
-Read local Markdown and HTML files over your Herdr window.
-Cmd-click a file path in a Herdr terminal and the file opens in a dialog.
-Press Esc or Close to go back to the terminal.
+## Review a document without leaving your terminal.
 
-![Herdr Document Viewer](preview.png)
+Cmd-click a local Markdown or HTML path in a Herdr terminal. The file opens in a dialog over the window, so you can read it where you are working. No tab to find, no browser to switch to, no editor to start.
 
-## What it does
+HTML is drawn by a real WebKit view inside the Herdr dialog, with the page's own CSS and JavaScript and smooth native scrolling. Markdown uses Herdr's own Markdown view. It follows the Herdr window, zoom and theme, and relative images and scripts work.
 
-- **Markdown** renders with Herdr's own Markdown view. Scroll it with the wheel, the scrollbar or the keyboard.
-- **HTML** renders in a real WebKit view inside the dialog, with the page's own CSS and JavaScript. Scrolling is native and smooth.
-- **Open in VS Code** on Markdown headers and **Open in Browser** on HTML headers send the file to the app you use.
-- The viewer follows the Herdr window when it moves, resizes or changes zoom.
-- It follows your Herdr theme, and it handles relative images and scripts in HTML files.
+When a quick read turns into real work, the tool you need is one click away: **Open in VS Code** for Markdown, or **Open in Browser** for HTML. The dialog stays behind it. Press Esc to return to the terminal.
+
+![Herdr window with a Launch Readiness Report open in a WebKit view over a Herdr dialog, with Open in Browser and Close in the header](preview.png)
+
+[Install](#install) · [Use](#use) · [How HTML is drawn](#how-html-is-drawn) · [Inside the repo](#inside-the-repo)
+
+*The screenshot is the real app in a demo workspace with a sample report.*
 
 ## Install
 
