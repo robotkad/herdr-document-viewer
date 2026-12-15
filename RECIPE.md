@@ -1,8 +1,8 @@
-# Markdown and HTML Viewer
+# Herdr Document Viewer
 
 Read local Markdown and HTML files over the Herdr window. Cmd-click a local file path in a Herdr terminal to open it in a dialog. Select Close or press Esc to return to the terminal.
 
-![Markdown and HTML Viewer](preview.png)
+![Herdr Document Viewer](preview.png)
 
 ## What you see
 

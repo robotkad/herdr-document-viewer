@@ -1,6 +1,6 @@
 {
   "place": "none",
-  "title": "Markdown and HTML Viewer",
+  "title": "Document Viewer",
   "overlay": { "kind": "dialog", "width": 0.8, "height": 0.85 },
   "link_handlers": [{ "kind": "file", "pattern": "(?i)\\.(md|html?)$" }]
 }
