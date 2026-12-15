@@ -1,0 +1,105 @@
+# Markdown and HTML Viewer for Herdr
+
+Read local Markdown and HTML files over your Herdr window.
+Cmd-click a file path in a Herdr terminal and the file opens in a dialog.
+Press Esc or Close to go back to the terminal.
+
+![Markdown and HTML Viewer](preview.png)
+
+## What it does
+
+- **Markdown** renders with Herdr's own Markdown view. Scroll it with the wheel, the scrollbar or the keyboard.
+- **HTML** renders in a real WebKit view inside the dialog, with the page's own CSS and JavaScript. Scrolling is native and smooth.
+- **Open in VS Code** on Markdown headers and **Open in Browser** on HTML headers send the file to the app you use.
+- The viewer follows the Herdr window when it moves, resizes or changes zoom.
+- It follows your Herdr theme, and it handles relative images and scripts in HTML files.
+
+## Install
+
+Requirements: macOS with the Xcode command-line tools, and a Herdr desktop build with link handlers.
+
+1. Copy the mod into your Herdr app home:
+
+   ```sh
+   cp -R mods/markdown-viewer ~/.config/herdr-app/mods/
+   ```
+
+2. Build the macOS helper. Run these commands from the installed mod folder:
+
+   ```sh
+   cd ~/.config/herdr-app/mods/markdown-viewer
+   preview="Report Preview.app"
+   mkdir -p "$preview/Contents/MacOS"
+   cp macos/Info.plist "$preview/Contents/"
+   xcrun swiftc macos/ReportPreview.swift -o "$preview/Contents/MacOS/ReportPreview"
+   codesign --force --sign - "$preview"
+   ```
+
+3. Check the mod:
+
+   ```sh
+   herdr-app check ~/.config/herdr-app/mods/markdown-viewer
+   ```
+
+4. Let Herdr see the new link handler. Herdr adds `"markdown-viewer"` to the active personal layout the first time it sees the mod. On a shipped layout, duplicate the layout first. If Herdr has seen the mod before, add `"markdown-viewer"` to the root `link_handlers` list of your layout yourself.
+
+Open a new terminal tab and Cmd-click a local path such as `/path/to/README.md` or `/path/to/report.html`.
+
+## Use
+
+| Action | How |
+| --- | --- |
+| Open a file | Cmd-click a local `.md`, `.html` or `.htm` path in a terminal (Ctrl-click on Linux and Windows) |
+| Close the dialog | `Esc`, or the Close button |
+| Close an HTML page | `Esc` or `Cmd+W` inside the page |
+| Send Markdown to VS Code | The Open in VS Code button in the header |
+| Send HTML to the default browser | The Open in Browser button in the header |
+| Open a path by hand | `Cmd+Shift+M`, paste the path, press Enter |
+
+`Cmd+Shift+M` comes from the optional `keys.json`. Merge it into your own keys if your Herdr build is older.
+
+## How HTML is drawn
+
+Herdr draws the dialog frame, the header and the Close button. `browser.js` starts `Report Preview.app`, a small borderless WebKit window. The helper finds the Herdr window, places the WebKit view over the dialog body, and follows the window. It hides while another app is in front and returns with Herdr. When the dialog closes, the mod stops the helper.
+
+The mod runs these programs:
+
+- `/bin/test` to check that the helper binary exists.
+- `/bin/sh` to start the helper in the background and to stop it through its pid file.
+- `/usr/bin/open` (and `/usr/local/bin/code --goto`) for the two header buttons.
+- `herdr-app do overlay.close --id <id>` from the helper on Esc or Cmd+W.
+
+The helper reads `~/.config/herdr-app/settings.json` for the zoom value. The mod reads only the file that Herdr passes to it. The mod does not use the network.
+
+## Terminal Browser fallback
+
+If the helper is missing, for example on Linux or Windows, the mod uses [Terminal Browser](https://github.com/zenbu-labs/terminal-browser) when it is installed. Extract the platform archive into the mod folder so the executable is `terminal-browser/bin/terminal-browser`. The integration was checked with Terminal Browser 0.15.9 on Apple Silicon macOS.
+
+## Uninstall
+
+Remove the mod folder and drop `"markdown-viewer"` from your layout's `link_handlers`:
+
+```sh
+rm -rf ~/.config/herdr-app/mods/markdown-viewer
+```
+
+## Inside the repo
+
+```
+mods/markdown-viewer/
+  mod.json                  overlay size and the file link handler
+  link.js                   sends Markdown and HTML paths to the viewer
+  main.js                   the DocumentViewer view and its header buttons
+  browser.js                starts the WebKit helper, or Terminal Browser
+  macos/ReportPreview.swift the WebKit helper window
+  macos/Info.plist          helper app bundle settings
+keys.json                   Cmd+Shift+M binding
+RECIPE.md                   build brief for this mod
+preview.png                 screenshot
+```
+
+`RECIPE.md` is the brief another agent can build the mod from, in the Herdr mod directory format.
+
+## Development
+
+Run `herdr-app check ~/.config/herdr-app/mods/markdown-viewer` after a change. The mod reloads when you save a file. Rebuild `Report Preview.app` after a change to `macos/ReportPreview.swift`.
