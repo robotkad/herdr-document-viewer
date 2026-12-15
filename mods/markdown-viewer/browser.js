@@ -16,13 +16,26 @@ async function killPreview(entry) {
   ]).catch(() => null);
 }
 
+const BUILD = 'cd "$1" && app="Report Preview.app" && mkdir -p "$app/Contents/MacOS" && cp macos/Info.plist "$app/Contents/" && /usr/bin/xcrun swiftc -O macos/ReportPreview.swift -o "$app/Contents/MacOS/ReportPreview" && /usr/bin/codesign --force --sign - "$app"';
+
+// The repo includes the built helper app. If it is missing, build it once
+// from the source in macos/ when the Xcode command-line tools are present.
+async function helperReady(mod) {
+  const helper = mod + "/Report Preview.app/Contents/MacOS/ReportPreview";
+  const present = await exec("/bin/test", ["-x", helper]).catch(() => null);
+  if (present?.code === 0) return true;
+  const swiftc = await exec("/usr/bin/xcrun", ["--find", "swiftc"]).catch(() => null);
+  if (swiftc?.code !== 0) return false;
+  const built = await exec("/bin/sh", ["-c", BUILD, "sh", mod], { timeout: 120000 }).catch(() => null);
+  return built?.code === 0;
+}
+
 // The Herdr dialog draws the frame, header and Close button. A WebKit view
 // covers the dialog body and follows the Herdr window, so scrolling is native.
 async function openWebkit(path) {
   const mod = appHome() + "/mods/markdown-viewer";
   const helper = mod + "/Report Preview.app/Contents/MacOS/ReportPreview";
-  const installed = await exec("/bin/test", ["-x", helper]).catch(() => null);
-  if (installed?.code !== 0) return false;
+  if (!(await helperReady(mod))) return false;
 
   if (current) {
     const old = current;

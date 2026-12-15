@@ -38,7 +38,7 @@ Files:
   - `openExternal(file)` opens an HTML file with `/usr/bin/open`. It opens a Markdown file with `/usr/bin/open -a "Visual Studio Code"`, then `/usr/local/bin/code --goto`.
   - `close(cx)` kills the Terminal Browser terminal or the helper process named by the pid file.
 - `mods/markdown-viewer/browser.js`: `openHtml` and `openWebkit`.
-  - `openHtml` tries the macOS helper first. If the helper is missing, it starts Terminal Browser with `hc run` in a background terminal and places it in a dialog layout.
+  - `openHtml` tries the macOS helper first. `helperReady` checks the binary, then builds it from `macos/ReportPreview.swift` when Xcode command-line tools are present. If the helper is still missing, `openHtml` starts Terminal Browser with `hc run` in a background terminal and places it in a dialog layout.
   - `openWebkit` opens a dialog layout with two blocks: a 42 px block with the `markdown-viewer` mod and `headerOnly`, then a body block with the `markdown-viewer` mod and `fill`.
   - It starts `Report Preview.app/Contents/MacOS/ReportPreview` with `/bin/sh`. The arguments are the file path, the dialog id, the pid file and the zoom from `settings()`. The helper pid goes to `/tmp/herdr-preview-<id>.pid`.
 - `mods/markdown-viewer/macos/ReportPreview.swift`: the macOS helper. `macos/Info.plist` sets `LSUIElement`.
@@ -55,6 +55,7 @@ Herdr functions used: `appHome`, `closeOverlay`, `exec`, `focused`, `hc`, `home`
 Programs and files the mod uses:
 
 - `/bin/test -x <helper>` checks the helper binary and Terminal Browser.
+- `/usr/bin/xcrun --find swiftc` and `/bin/sh -c ...` build and sign the helper app when it is missing.
 - `/bin/sh -c ...` starts the helper in the background, writes its pid file and kills the helper from the pid file.
 - `hc run --bg ... terminal-browser open ...` starts Terminal Browser only when the helper is missing.
 - The helper runs `herdr-app do overlay.close --id <id>` on Esc or Cmd+W.
@@ -64,23 +65,27 @@ Programs and files the mod uses:
 
 ## Install
 
-Copy `mods/markdown-viewer` into `~/.config/herdr-app/mods/`. Run `herdr-app check ~/.config/herdr-app/mods/markdown-viewer`.
+Ask your agent in a Herdr terminal: add this mod from `https://github.com/robotkad/herdr-document-viewer`.
+
+Or copy `mods/markdown-viewer` into `~/.config/herdr-app/mods/`. The mod folder includes the built `Report Preview.app` for Apple Silicon and Intel Macs. Run `herdr-app check ~/.config/herdr-app/mods/markdown-viewer`.
 
 Use a Herdr desktop build with link handlers. If Herdr has seen this mod before, add `"markdown-viewer"` to the root `link_handlers` list of the active layout. On a shipped layout, duplicate the layout first.
 
-## Build the macOS helper
+## Rebuild the macOS helper
 
-Use the Xcode command-line tools. Run these commands from the installed mod folder.
+The helper app is in the mod folder. To rebuild it from source, use the Xcode command-line tools. Run these commands from the mod folder.
 
 ```sh
 preview="Report Preview.app"
 mkdir -p "$preview/Contents/MacOS"
 cp macos/Info.plist "$preview/Contents/"
-xcrun swiftc macos/ReportPreview.swift -o "$preview/Contents/MacOS/ReportPreview"
+xcrun swiftc -O -target arm64-apple-macos13.0 macos/ReportPreview.swift -o /tmp/rp-arm
+xcrun swiftc -O -target x86_64-apple-macos13.0 macos/ReportPreview.swift -o /tmp/rp-x86
+lipo -create -output "$preview/Contents/MacOS/ReportPreview" /tmp/rp-arm /tmp/rp-x86
 codesign --force --sign - "$preview"
 ```
 
-The helper gives WebKit access to the HTML file and its folder, so relative images and scripts work.
+If the helper app is missing, `helperReady` in `browser.js` builds it once for the host architecture with `xcrun swiftc` when the Xcode command-line tools are present. The helper gives WebKit access to the HTML file and its folder, so relative images and scripts work.
 
 Optional Terminal Browser fallback: extract the platform archive from [Terminal Browser releases](https://github.com/zenbu-labs/terminal-browser/releases) into the mod folder. The executable path must be `terminal-browser/bin/terminal-browser` inside the mod folder. The integration was checked with version 0.15.9 on Apple Silicon macOS.
 

@@ -16,7 +16,11 @@ Press Esc or Close to go back to the terminal.
 
 ## Install
 
-Requirements: macOS with the Xcode command-line tools, and a Herdr desktop build with link handlers.
+Requirements: macOS (Apple Silicon or Intel) and a Herdr desktop build with link handlers.
+
+Ask your agent in a Herdr terminal: add this mod from `https://github.com/robotkad/herdr-document-viewer`.
+
+Or install by hand:
 
 1. Copy the mod into your Herdr app home:
 
@@ -24,26 +28,29 @@ Requirements: macOS with the Xcode command-line tools, and a Herdr desktop build
    cp -R mods/markdown-viewer ~/.config/herdr-app/mods/
    ```
 
-2. Build the macOS helper. Run these commands from the installed mod folder:
+   The mod folder includes the built helper app (`Report Preview.app`) for Apple Silicon and Intel Macs, so there is no build step.
 
-   ```sh
-   cd ~/.config/herdr-app/mods/markdown-viewer
-   preview="Report Preview.app"
-   mkdir -p "$preview/Contents/MacOS"
-   cp macos/Info.plist "$preview/Contents/"
-   xcrun swiftc macos/ReportPreview.swift -o "$preview/Contents/MacOS/ReportPreview"
-   codesign --force --sign - "$preview"
-   ```
-
-3. Check the mod:
+2. Check the mod:
 
    ```sh
    herdr-app check ~/.config/herdr-app/mods/markdown-viewer
    ```
 
-4. Let Herdr see the new link handler. Herdr adds `"markdown-viewer"` to the active personal layout the first time it sees the mod. On a shipped layout, duplicate the layout first. If Herdr has seen the mod before, add `"markdown-viewer"` to the root `link_handlers` list of your layout yourself.
+3. Let Herdr see the link handler. Herdr adds `"markdown-viewer"` to the active personal layout the first time it sees the mod. On a shipped layout, duplicate the layout first. If Herdr has seen the mod before, add `"markdown-viewer"` to the root `link_handlers` list of your layout yourself.
 
 Open a new terminal tab and Cmd-click a local path such as `/path/to/README.md` or `/path/to/report.html`.
+
+To rebuild the helper app from source (Xcode command-line tools), run these commands in the mod folder:
+
+```sh
+preview="Report Preview.app"
+mkdir -p "$preview/Contents/MacOS"
+cp macos/Info.plist "$preview/Contents/"
+xcrun swiftc -O macos/ReportPreview.swift -o "$preview/Contents/MacOS/ReportPreview"
+codesign --force --sign - "$preview"
+```
+
+If the helper app is missing, the mod builds it on the first HTML open when the Xcode command-line tools are present.
 
 ## Use
 
@@ -91,8 +98,9 @@ mods/markdown-viewer/
   link.js                   sends Markdown and HTML paths to the viewer
   main.js                   the DocumentViewer view and its header buttons
   browser.js                starts the WebKit helper, or Terminal Browser
-  macos/ReportPreview.swift the WebKit helper window
+  macos/ReportPreview.swift the WebKit helper window source
   macos/Info.plist          helper app bundle settings
+  Report Preview.app/       the built helper app (Apple Silicon and Intel)
 keys.json                   Cmd+Shift+M binding
 RECIPE.md                   build brief for this mod
 preview.png                 screenshot
